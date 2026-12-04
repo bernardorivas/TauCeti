@@ -106,17 +106,17 @@ theorem upperHalfPlanePoissonIntegralFun_congr_ae {h g : ℝ → ℂ} (hhg : h =
   rw [upperHalfPlanePoissonIntegralFun_def, upperHalfPlanePoissonIntegralFun_def]
   exact integral_congr_ae (hhg.mono fun x hx ↦ congrArg _ hx)
 
-/-- On `L^p` with `1 ≤ p`, the Poisson integral at a point of the upper half-plane is the Hölder
+/-- On `L^p` with `1 ≤ p`, the Poisson integral at a point `z` is the Hölder
 pairing with the Poisson kernel in the conjugate space `L^q`. In particular `h ↦ P[h](z)` is a
 continuous linear functional on `L^p`. -/
 theorem lpPairing_upperHalfPlanePoissonKernel {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    [q.HolderConjugate p] {z : ℂ} (hz : 0 < z.im) (h : Lp ℂ p (volume : Measure ℝ)) :
+    [q.HolderConjugate p] (z : ℂ) (h : Lp ℂ p (volume : Measure ℝ)) :
     (ContinuousLinearMap.mul ℂ ℂ).lpPairing volume q p
-        ((memLp_upperHalfPlanePoissonKernel_ofReal hz Fact.out).toLp _) h =
+        ((memLp_upperHalfPlanePoissonKernel_ofReal z Fact.out).toLp _) h =
       upperHalfPlanePoissonIntegralFun h z := by
   rw [ContinuousLinearMap.lpPairing_eq_integral, upperHalfPlanePoissonIntegralFun_def]
   refine integral_congr_ae ?_
-  filter_upwards [(memLp_upperHalfPlanePoissonKernel_ofReal hz (q := q) Fact.out).coeFn_toLp]
+  filter_upwards [(memLp_upperHalfPlanePoissonKernel_ofReal z (q := q) Fact.out).coeFn_toLp]
     with x hx
   rw [ContinuousLinearMap.mul_apply', hx, Complex.real_smul]
 

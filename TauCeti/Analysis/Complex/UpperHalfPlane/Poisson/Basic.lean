@@ -438,14 +438,15 @@ theorem locallyIntegrable_of_integrable_upperHalfPlanePoissonMeasure {E : Type*}
 
 /-- **The far part of a Poisson integral.** If `P(z, s) ≤ c / (1 + s ^ 2)` for every `s ∉ S`, the
 integral of `f` against the Poisson kernel `P(z, ·)` off `S` is at most `c ∫ f dΠ`. -/
-theorem lintegral_indicator_compl_mul_upperHalfPlanePoissonKernel_le {f : ℝ → ℝ≥0∞}
-    (hf : AEMeasurable f) {z : ℂ} {S : Set ℝ} {c : ℝ}
+theorem lintegral_indicator_compl_mul_upperHalfPlanePoissonKernel_le {f : ℝ → ℝ≥0∞} {z : ℂ}
+    {S : Set ℝ} {c : ℝ}
     (hc : ∀ s ∉ S, upperHalfPlanePoissonKernel z s ≤ c * (1 + s ^ 2)⁻¹) :
     ∫⁻ s, Sᶜ.indicator f s * ENNReal.ofReal (upperHalfPlanePoissonKernel z s) ≤
       ENNReal.ofReal c * ∫⁻ s, f s ∂upperHalfPlanePoissonMeasure := by
   rw [upperHalfPlanePoissonMeasure_eq_withDensity,
-    lintegral_withDensity_eq_lintegral_mul₀ (by fun_prop) hf, ← lintegral_const_mul' _ _
-      ENNReal.ofReal_ne_top]
+    lintegral_withDensity_eq_lintegral_mul_non_measurable _ (by fun_prop)
+      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top),
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine lintegral_mono fun s => ?_
   by_cases hs : s ∈ S
   · simp [hs]
@@ -546,17 +547,27 @@ theorem IsPoissonFinite.integrable_upperHalfPlanePoissonKernel {ν : Measure ℝ
     rw [h]
     exact (key (conj z) (by simpa using hz)).neg
 
-/-- The complex-valued Poisson kernel of a point in the upper half-plane lies in `L^q` for
-Lebesgue measure for every exponent `q ≥ 1`, since it is bounded and integrable. -/
-theorem memLp_upperHalfPlanePoissonKernel_ofReal {z : ℂ} (hz : 0 < z.im) {q : ℝ≥0∞}
+/-- The complex-valued Poisson kernel of a point `z` lies in `L^q` for Lebesgue measure for every
+exponent `q ≥ 1`, since it is bounded and integrable. -/
+theorem memLp_upperHalfPlanePoissonKernel_ofReal (z : ℂ) {q : ℝ≥0∞}
     (hq : 1 ≤ q) : MemLp (fun x : ℝ ↦ (upperHalfPlanePoissonKernel z x : ℂ)) q volume := by
+  suffices key : ∀ w : ℂ, 0 ≤ w.im →
+      MemLp (fun x : ℝ ↦ (upperHalfPlanePoissonKernel w x : ℂ)) q volume by
+    rcases le_total 0 z.im with hz | hz
+    · exact key z hz
+    · have h : (fun x : ℝ ↦ (upperHalfPlanePoissonKernel z x : ℂ)) =
+          fun x ↦ -(upperHalfPlanePoissonKernel (conj z) x : ℂ) :=
+        funext fun x ↦ by simp
+      rw [h]
+      exact (key (conj z) (by simpa using hz)).neg
+  intro z hz
   let k := upperHalfPlanePoissonKernel z
   have hk := isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel z
   let C := 2 * (1 + z.re ^ 2) * max z.im z.im⁻¹ / Real.pi
   have hC : 0 ≤ C := by dsimp only [C]; positivity
   have hmax (x : ℝ) : k x ≤ C :=
-    (upperHalfPlanePoissonKernel_le hz.le x).trans (div_le_self hC (by nlinarith [sq_nonneg x]))
-  have hn (x : ℝ) : 0 ≤ k x := upperHalfPlanePoissonKernel_nonneg hz.le x
+    (upperHalfPlanePoissonKernel_le hz x).trans (div_le_self hC (by nlinarith [sq_nonneg x]))
+  have hn (x : ℝ) : 0 ≤ k x := upperHalfPlanePoissonKernel_nonneg hz x
   have hm : AEStronglyMeasurable (fun x : ℝ ↦ (k x : ℂ)) :=
     Complex.continuous_ofReal.comp_aestronglyMeasurable hk.aestronglyMeasurable
   have hnorm (x : ℝ) : ‖(k x : ℂ)‖ = k x := by rw [Complex.norm_real, Real.norm_of_nonneg (hn x)]

@@ -142,14 +142,28 @@ theorem analyticOnNhd_integral_of_dominated {V : Type*} [NormedAddCommGroup V] [
   simpa [Function.comp_def] using h.comp (e.analyticAt x)
 
 /-- **Holomorphy on a half-plane of absolute convergence.** Let `a` be a positive measurable
-function and `F` an almost everywhere strongly measurable function on a measure space, such that
-`‖F‖ a ^ σ` is integrable for every `σ > α`. Then `s ↦ ∫ F(x) a(x) ^ s dν` is holomorphic on the
+function and `F` a function on a measure space such that `‖F‖ a ^ σ` is integrable for every
+`σ > α`. Then `s ↦ ∫ F(x) a(x) ^ s dν` is holomorphic on the
 half-plane `α < re s`. -/
 theorem differentiableOn_integral_mul_cpow {X : Type*} [MeasurableSpace X] (ν : Measure X)
-    {F : X → ℂ} {a : X → ℝ} (ha : ∀ x, 0 < a x) (hF : AEStronglyMeasurable F ν)
-    (ham : Measurable a) {α : ℝ}
+    {F : X → ℂ} {a : X → ℝ} (ha : ∀ x, 0 < a x) (ham : Measurable a) {α : ℝ}
     (hint : ∀ σ : ℝ, α < σ → Integrable (fun x ↦ ‖F x‖ * a x ^ σ) ν) :
     DifferentiableOn ℂ (fun s : ℂ ↦ ∫ x, F x * (a x : ℂ) ^ s ∂ν) {s | α < s.re} := by
+  by_cases hF : AEStronglyMeasurable F ν; swap
+  · -- If `F` is not a.e. strongly measurable, no integrand `F x * a x ^ s` is (multiply back by
+    -- the measurable function `a x ^ (-s)`), so all the integrals vanish.
+    have h0 : (fun s : ℂ ↦ ∫ x, F x * (a x : ℂ) ^ s ∂ν) = fun _ ↦ 0 := by
+      funext s
+      refine integral_undef fun hi ↦ hF ?_
+      have hm : Measurable fun x ↦ (a x : ℂ) ^ (-s) :=
+        (Complex.measurable_ofReal.comp ham).pow_const (-s)
+      refine (hi.aestronglyMeasurable.mul hm.aestronglyMeasurable).congr
+        (ae_of_all _ fun x ↦ ?_)
+      have hx : (a x : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (ha x).ne'
+      simp only [Pi.mul_apply, mul_assoc, ← Complex.cpow_add _ _ hx, add_neg_cancel,
+        Complex.cpow_zero, mul_one]
+    rw [h0]
+    exact differentiableOn_const _
   have hU : IsOpen {s : ℂ | α < s.re} := isOpen_lt continuous_const Complex.continuous_re
   refine (analyticOnNhd_integral_of_dominated (F := fun s x ↦ F x * (a x : ℂ) ^ s) hU
     (fun s _ ↦ hF.mul ((Complex.measurable_ofReal.comp ham).pow_const s).aestronglyMeasurable) ?_

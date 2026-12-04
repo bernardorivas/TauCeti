@@ -110,19 +110,18 @@ theorem MemUpperHalfPlaneHardy.exists_eqOn_upperHalfPlanePoissonIntegralFun
   obtain ⟨_, ⟨f, -, rfl⟩, ψ, hψ, hweak⟩ := isSeqCompact_toWeakSpace_of_isCompact hc
     (x := fun n ↦ toWeakSpace ℂ _ (u n)) (fun n ↦ ⟨u n, hu n, rfl⟩)
   refine ⟨f, fun z hz ↦ ?_⟩
-  have hzim : 0 < z.im := hz
   -- Pairing with the Poisson kernel is a weakly continuous functional.
   let L := (ContinuousLinearMap.mul ℂ ℂ).lpPairing (volume : Measure ℝ) p.conjExponent p
-    ((memLp_upperHalfPlanePoissonKernel_ofReal hzim Fact.out).toLp _)
+    ((memLp_upperHalfPlanePoissonKernel_ofReal z Fact.out).toLp _)
   have hcont :=
     LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℂ (Lp ℂ p (volume : Measure ℝ))) L
   have hpoisson : Tendsto (fun n ↦ upperHalfPlanePoissonIntegralFun (g (ψ n)) z)
       atTop (𝓝 (upperHalfPlanePoissonIntegralFun f z)) := by
     have hlim : Tendsto (fun n ↦ L (u (ψ n))) atTop (𝓝 (L f)) :=
       hcont.continuousAt.tendsto.comp hweak
-    rw [lpPairing_upperHalfPlanePoissonKernel hzim f] at hlim
+    rw [lpPairing_upperHalfPlanePoissonKernel z f] at hlim
     refine hlim.congr fun n ↦ ?_
-    rw [lpPairing_upperHalfPlanePoissonKernel hzim (u (ψ n))]
+    rw [lpPairing_upperHalfPlanePoissonKernel z (u (ψ n))]
     exact upperHalfPlanePoissonIntegralFun_congr_ae ((hLp (ψ n)).coeFn_toLp) z
   have hshift : Tendsto (fun n ↦ z + (t (ψ n) : ℂ) * I) atTop (𝓝 z) := by
     have h := (((continuous_ofReal.tendsto 0).comp (htlim.comp hψ.tendsto_atTop)).mul_const I) |>
